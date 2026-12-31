@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Air Guitar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23000%27/%3E%3Cpath d=%27M5 22 27 10%27 stroke=%27%23ff9df0%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { --ink:#f5f7ff; --dim:rgba(245,247,255,.55); }
+  html,body { margin:0; height:100%; background:#000; overflow:hidden; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",sans-serif; }
+  #stage { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+  canvas { display:block; background:#000; }
+  video { display:none; }
+
+  .pill { background:rgba(0,0,0,.45); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:7px 14px; font-size:13px; letter-spacing:.02em; }
+  #hud { position:fixed; top:14px; left:14px; display:flex; gap:8px; align-items:center; pointer-events:none; transition:opacity .3s; }
+  #hud b { font-weight:700; letter-spacing:.12em; }
+  #rec { position:fixed; top:14px; right:14px; display:none; align-items:center; gap:8px; pointer-events:none; }
+  #rec .dot { width:10px; height:10px; border-radius:50%; background:#ff3b3b; box-shadow:0 0 12px #ff3b3b; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  #hint { position:fixed; top:64px; left:50%; transform:translateX(-50%); max-width:86vw; text-align:center; font-size:17px; font-weight:600; padding:10px 20px;
+    border-radius:18px; background:rgba(0,0,0,.62); opacity:0; transition:opacity .35s; pointer-events:none; }
+  #bar { position:fixed; bottom:14px; left:14px; display:flex; flex-wrap:wrap; gap:6px; max-width:calc(100vw - 28px); transition:opacity .3s; }
+  #bar button, #bar select { font:600 13px -apple-system,BlinkMacSystemFont,sans-serif; color:var(--ink); background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.2);
+    border-radius:999px; padding:8px 14px; cursor:pointer; max-width:200px; }
+  #bar button:hover, #bar select:hover { background:rgba(60,60,70,.8); }
+  #bar button:focus-visible, #bar select:focus-visible, #start button:focus-visible { outline:2px solid #9ff3ff; outline-offset:2px; }
+  #bar .rec { color:#ff8d8d; }
+  .idle #bar, #bar.off { opacity:0; pointer-events:none; }
+  .idle { cursor:none; }
+  #titleBox { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); z-index:5; }
+  #titleBox div { background:#15151b; border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:18px; width:340px; display:flex; flex-direction:column; gap:10px; }
+  #titleBox label { font-size:14px; color:var(--dim); }
+  #titleBox textarea { font:700 18px -apple-system,sans-serif; color:#000; background:#fff; border:0; border-radius:10px; padding:10px; resize:none; }
+  #titleBox button { align-self:flex-end; font:600 14px -apple-system,sans-serif; border:0; border-radius:999px; padding:9px 20px; cursor:pointer; }
+  #toast { position:fixed; top:122px; max-width:86vw; text-align:center; border-radius:18px; left:50%; transform:translateX(-50%); opacity:0; transition:opacity .25s; pointer-events:none; font-size:15px; }
+  #count { position:fixed; inset:0; display:none; align-items:center; justify-content:center; font-size:180px; font-weight:800;
+    text-shadow:0 0 40px rgba(255,255,255,.6); pointer-events:none; }
+
+  #help { position:fixed; right:14px; top:14px; background:rgba(0,0,0,.82); width:330px; display:none; border-radius:16px; padding:16px 18px; font-size:13px; line-height:1.55; }
+  #help h3 { margin:0 0 8px; font-size:13px; letter-spacing:.14em; color:var(--dim); font-weight:600; }
+  #help table { width:100%; border-collapse:collapse; }
+  #help td { padding:2px 0; vertical-align:top; }
+  #help td:first-child { width:86px; }
+  kbd { display:inline-block; min-width:18px; text-align:center; padding:1px 6px; border-radius:6px; background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.18); font:600 12px ui-monospace,Menlo,monospace; }
+
+  #start { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center;
+    background:#08080b; z-index:10; }
+  #start h1 { font-size:64px; margin:0; letter-spacing:.02em; font-weight:800; }
+  #start svg { width:min(520px,80vw); margin:6px 0 0; overflow:visible; }
+  #start p { color:var(--dim); max-width:560px; font-size:16px; line-height:1.6; margin:18px 24px 28px; }
+  #start button { font:600 16px inherit; font-family:inherit; color:#0b0b12; background:#f5f7ff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
+  #start button:hover { background:#fff; box-shadow:0 0 30px rgba(255,255,255,.35); }
+  #start .row { display:flex; gap:12px; align-items:center; }
+  #start a { color:var(--dim); font-size:14px; }
+  #status { margin-top:22px; color:#ffd88a; font-size:15px; line-height:1.5; min-height:46px; max-width:560px; padding:0 24px; }
+  #start .tip { margin-top:8px; font-size:12px; color:rgba(245,247,255,.38); }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<video id="v" playsinline muted></video>
+
+<div id="hud" class="pill"><b>AIR GUITAR</b><span id="hudInfo"></span></div>
+<div id="rec" class="pill"><span class="dot"></span><span id="recTime">00:00</span></div>
+<div id="hint" class="pill" role="status"></div>
+<div id="toast" class="pill"></div>
+<div id="count"></div>
+
+<div id="bar">
+  <button class="rec" data-act="record">Record</button>
+  <button data-act="layout">Layout</button>
+  <button data-act="sound">Sound</button>
+  <button data-act="scale">Scale</button>
+  <button data-act="title">Title</button>
+  <button data-act="undo">Undo</button>
+  <button data-act="snap">Clear</button>
+  <select id="cam" aria-label="Camera" style="display:none"></select>
+  <button data-act="help">Help</button>
+</div>
+
+<div id="titleBox"><div>
+  <label for="titleText">Reel title. Shift + Return adds a line, up to three.</label>
+  <textarea id="titleText" rows="3" maxlength="90"></textarea>
+  <button id="titleOk">Save title</button>
+</div></div>
+
+<div id="help" class="pill">
+  <h3>GESTURES</h3>
+  <table>
+    <tr><td>Pinch both</td><td>A string appears between your hands</td></tr>
+    <tr><td>Pull apart</td><td>Longer string, lower note</td></tr>
+    <tr><td>Open fingers</td><td>That end stays pinned in the air</td></tr>
+    <tr><td>Flick</td><td>A fingertip through a string plays it, even while you hold it</td></tr>
+    <tr><td>Pinch an end</td><td>Move it to change the note</td></tr>
+    <tr><td>Two fists</td><td>Hold for ½ s to clear every string</td></tr>
+  </table>
+  <h3 style="margin-top:12px">KEYS</h3>
+  <table>
+    <tr><td><kbd>Space</kbd></td><td>Record (3-2-1, saves to Downloads)</td></tr>
+    <tr><td><kbd>V</kbd></td><td>Layout: 16:9, 9:16, stacked, Reel</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Edit the Reel title</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Sound: Guitar / Harp / Electric / Glass</td></tr>
+    <tr><td><kbd>K</kbd></td><td>Scale (all notes stay in key)</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Hand skeleton style</td></tr>
+    <tr><td><kbd>B</kbd></td><td>Background dimming</td></tr>
+    <tr><td><kbd>N</kbd> / <kbd>L</kbd></td><td>Note names / tracking panel</td></tr>
+    <tr><td><kbd>Z</kbd> / <kbd>C</kbd></td><td>Undo last string / clear all</td></tr>
+    <tr><td><kbd>P</kbd></td><td>Next camera</td></tr>
+    <tr><td><kbd>M</kbd> <kbd>F</kbd> <kbd>U</kbd></td><td>Mirror · fullscreen · hide overlays</td></tr>
+  </table>
+</div>
+
+<div id="start">
+  <h1>Air Guitar</h1>
+  <svg viewBox="0 0 520 60" aria-hidden="true"><path d="M20 42 500 18" stroke="#ff7be8" stroke-opacity=".35" stroke-width="12" stroke-linecap="round"/><path d="M20 42 500 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M19 32l2 20M499 8l2 20" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+  <p>Pinch with both hands and pull a string out of thin air. Flick it with a fingertip to play.</p>
+  <div class="row"><button id="go">Start camera</button><a href="?sim">Watch a demo</a></div>
+  <div id="status"></div>
+  <div class="tip">Works best in Chrome, with your sound on and light on your hands</div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
