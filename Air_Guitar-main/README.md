@@ -19,7 +19,7 @@ Pinch with both hands and a string appears between your fingers. Pull your hands
 You need Python 3 and Chrome. The hand tracker comes with the repository.
 
 ```bash
-git clone https://github.com/Ravi-paribrajak/Air_Guitar.git
+git clone https://github.com/Yajat-Agarwal/Air_Guitar
 ```
 
 ```bash
@@ -91,4 +91,4 @@ The idea of playing strings in mid-air comes from clips I saw online. I liked [y
 ## Licence
 MIT. See [LICENSE](LICENSE).
 
-Built by Ravi Paribrajak. More builds on [YouTube](https://www.youtube.com/@Ravi_Paribrajak), [Instagram](https://www.instagram.com/ravi_paribrajakk/) and [GitHub](https://github.com/Ravi-paribrajak).
+Built by Yajat Agarwal. More builds on [GitHub](https://github.com/Yajat-Agarwal).
